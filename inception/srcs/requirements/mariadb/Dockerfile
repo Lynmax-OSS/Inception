@@ -1,31 +1,28 @@
 FROM debian:bookworm
 
-# Install PHP-FPM and required extensions
+# Install MariaDB
 RUN apt-get update && apt-get install -y \
-  php8.2-fpm \
-  php8.2-mysql \
-  php8.2-curl \
-  php8.2-gd \
-  php8.2-intl \
-  php8.2-mbstring \
-  php8.2-soap \
-  php8.2-xml \
-  php8.2-zip \
-  wget \
-  curl \
-  && ln -s /usr/sbin/php-fpm8.2 /usr/local/bin/php-fpm \
-  && rm -rf /var/lib/apt/lists/*
+    mariadb-server \
+    && rm -rf /var/lib/apt/lists/*
 
-# Create WordPress directory
-WORKDIR /var/www/html
+# Create directories
+RUN mkdir -p /var/run/mysqld \
+    && chown -R mysql:mysql /var/run/mysqld \
+    && chmod 755 /var/run/mysqld
 
-# Copy PHP-FPM configuration (correct version)
-COPY conf/www.conf /etc/php/8.2/fpm/pool.d/
+# Copy configuration
+COPY conf/50-server.cnf /etc/mysql/mariadb.conf.d/
+COPY tools/init_db.sh /usr/local/bin/
 
-# Copy and set permissions for setup script
-COPY tools/setup_wordpress.sh /usr/local/bin/
-RUN chmod +x /usr/local/bin/setup_wordpress.sh
+# Set permissions
+RUN chmod +x /usr/local/bin/init_db.sh
 
-EXPOSE 9000
+# Environment variables (can be overridden at runtime)
+ENV MYSQL_ROOT_PASSWORD=root \
+    MYSQL_DATABASE=app_db \
+    MYSQL_USER=app_user \
+    MYSQL_PASSWORD=app_pass
 
-ENTRYPOINT ["/usr/local/bin/setup_wordpress.sh"]
+EXPOSE 3306
+
+ENTRYPOINT ["init_db.sh"]
