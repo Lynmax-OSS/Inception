@@ -1,28 +1,23 @@
 FROM debian:bookworm
 
-# Install MariaDB
-RUN apt-get update && apt-get install -y \
-    mariadb-server \
-    && rm -rf /var/lib/apt/lists/*
+#same as NGINX - apt install -> clean cache
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends mariadb-server && \
+    rm -rf /var/lib/apt/lists/* && \
+    #create a folder MariaDB needs
+    mkdir -p /var/run/mysqld && \
+    #and make the user mysql own that folder
+    chown -R mysql:mysql /var/run/mysqld
 
-# Create directories
-RUN mkdir -p /var/run/mysqld \
-    && chown -R mysql:mysql /var/run/mysqld \
-    && chmod 755 /var/run/mysqld
+# Copy the setup script and make it readable.
+COPY ./setup/setup.sh /usr/local/bin/setup.sh
+# make the script executable without this, container can't run
+RUN chmod +x /usr/local/bin/setup.sh
 
-# Copy configuration
-COPY conf/50-server.cnf /etc/mysql/mariadb.conf.d/
-COPY tools/init_db.sh /usr/local/bin/
-
-# Set permissions
-RUN chmod +x /usr/local/bin/init_db.sh
-
-# Environment variables (can be overridden at runtime)
-ENV MYSQL_ROOT_PASSWORD=root \
-    MYSQL_DATABASE=app_db \
-    MYSQL_USER=app_user \
-    MYSQL_PASSWORD=app_pass
-
+# Expose the default MariaDB port (documentation only; not required).
 EXPOSE 3306
 
-ENTRYPOINT ["init_db.sh"]
+# Run setup.sh as PID 1. The script ends with
+# `exec mariadbd --user=mysql --bind-address=0.0.0.0`,
+# so mariadbd replaces the shell as PID 1 (correct PID 1 behavior).
+CMD ["/usr/local/bin/setup.sh"]
