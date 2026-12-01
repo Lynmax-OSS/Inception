@@ -82,7 +82,7 @@ volumes:
       type: none
       o: bind
       device: ${DATA_PATH}/mariadb
-      #home/qrajendr/data/mariadb
+      #home/keteo/data/mariadb
   wordpress_volume:
     driver: local
     driver_opts:

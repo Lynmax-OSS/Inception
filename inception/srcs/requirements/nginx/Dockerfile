@@ -15,7 +15,7 @@ RUN mkdir -p /etc/nginx/ssl && openssl req -x509 -nodes -days 365 \
 #generate a new RSA key, 2048 bits, save the private key here - kept secret, only nginx sees it
 	-out /etc/nginx/ssl/nginx.crt \
 #save public cert here - sent to every browser that connects
-	-subj "/CN=qrajendr.42.fr"
+	-subj "/CN=keteo.42.fr"
 #cert is for this domain
 
 EXPOSE 443
